@@ -42,6 +42,7 @@ export default defineConfig(({ mode }) => {
       apiDevMiddleware(env),
       VitePWA({
         registerType: 'autoUpdate',
+        injectRegister: false,
         includeAssets: ['favicon.ico'],
         manifest: {
           name: 'Portfolio Tracker Saham IDX',
