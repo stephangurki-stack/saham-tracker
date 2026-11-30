@@ -152,3 +152,35 @@ describe('computeCostBasisTimeline', () => {
     expect(timeline[2].totalCostBasis).toBeLessThan(timeline[1].totalCostBasis)
   })
 })
+
+describe('positionCashFlows', () => {
+  it('feeds XIRR: buy 100k, worth 121k two years later = ~10%/yr', async () => {
+    const { positionCashFlows } = await import('./portfolio')
+    const { xirr } = await import('./xirr')
+    const flows = positionCashFlows(
+      [tx({ ticker: 'BBCA', harga: 1000, lot: 1, tanggal: '2024-11-30' })],
+      [],
+      'BBCA',
+      121_000,
+      new Date('2026-11-30')
+    )
+    expect(flows).toHaveLength(2)
+    expect(xirr(flows)).toBeCloseTo(0.1, 2)
+  })
+
+  it('counts dividends and sells as inflows and ignores other tickers', async () => {
+    const { positionCashFlows } = await import('./portfolio')
+    const flows = positionCashFlows(
+      [
+        tx({ ticker: 'BBCA', harga: 1000, lot: 2, tanggal: '2025-01-01' }),
+        tx({ ticker: 'BBCA', tipe: 'sell', harga: 1100, lot: 1, fee: 500, tanggal: '2025-06-01' }),
+        tx({ ticker: 'TLKM', harga: 3000, lot: 1, tanggal: '2025-01-01' }),
+      ],
+      [dividend({ ticker: 'BBCA', total: 5000, tanggal_bayar: '2025-12-31' })],
+      'BBCA',
+      120_000,
+      new Date('2026-01-01')
+    )
+    expect(flows.map((f) => f.amount)).toEqual([-200_000, 109_500, 5000, 120_000])
+  })
+})

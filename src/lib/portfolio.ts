@@ -179,3 +179,29 @@ export function computeCashBalance(
 
   return deposits - withdrawals - buyCost + sellProceeds + dividendsReceived
 }
+
+/**
+ * Money-weighted annual return for one ticker: buys out, sells and dividends in,
+ * plus today's market value as the final inflow. Scope transactions/dividends
+ * (one account or all) before calling.
+ */
+export function positionCashFlows(
+  transactions: Transaction[],
+  dividends: Dividend[],
+  ticker: string,
+  currentValue: number,
+  today: Date
+): { date: Date; amount: number }[] {
+  const flows = transactions
+    .filter((t) => t.ticker === ticker)
+    .map((t) => ({
+      date: new Date(t.tanggal),
+      amount:
+        t.tipe === 'buy' ? -(t.harga * t.lot * LOT_SIZE + t.fee) : t.harga * t.lot * LOT_SIZE - t.fee,
+    }))
+  for (const d of dividends) {
+    if (d.ticker === ticker) flows.push({ date: new Date(d.tanggal_bayar), amount: d.total })
+  }
+  if (currentValue > 0) flows.push({ date: today, amount: currentValue })
+  return flows
+}

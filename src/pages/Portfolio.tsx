@@ -2,9 +2,10 @@ import { useState } from 'react'
 import { usePortfolioData } from '../hooks/usePortfolioData'
 import { useWatchlistData } from '../hooks/useWatchlistData'
 import { usePrivacyMode } from '../hooks/usePrivacyMode'
-import { marketValue, portfolioWeights, unrealizedGain, unrealizedGainPct } from '../lib/portfolio'
+import { marketValue, portfolioWeights, positionCashFlows, unrealizedGain, unrealizedGainPct } from '../lib/portfolio'
+import { xirr } from '../lib/xirr'
 import { marginOfSafety } from '../lib/valuation'
-import type { Holding } from '../lib/types'
+import type { Dividend, Holding, Transaction } from '../lib/types'
 
 const fmtPctDec = (n: number) => (n * 100).toFixed(1).replace('.', ',') + '%'
 
@@ -13,12 +14,17 @@ function HoldingsTable({
   prices,
   fairValues,
   dividendByTicker,
+  transactions,
+  dividends,
 }: {
   holdings: Holding[]
   prices: Record<string, number>
   fairValues: Record<string, number>
   dividendByTicker: Record<string, number>
+  transactions: Transaction[]
+  dividends: Dividend[]
 }) {
+  const today = new Date()
   const { hidden } = usePrivacyMode()
   const fmtNum = (n: number) => (hidden ? '••••' : Math.round(n).toLocaleString('id-ID'))
   const fmtCompact = (n: number) => {
@@ -78,6 +84,10 @@ function HoldingsTable({
             const totalGain = gain + (dividend ?? 0)
             const totalGainPct = h.costBasis > 0 ? totalGain / h.costBasis : 0
             const totalColor = totalGain >= 0 ? 'text-emerald-600' : 'text-red-600'
+            const flows = positionCashFlows(transactions, dividends, h.ticker, price ? value : 0, today)
+            const firstFlow = Math.min(...flows.map((f) => f.date.getTime()))
+            const underOneYear = today.getTime() - firstFlow < 365 * 24 * 3600 * 1000
+            const annual = underOneYear ? null : xirr(flows)
             return (
               <tr key={`${h.security_id}-${h.ticker}`} className="border-t border-slate-200 align-top">
                 <td className="py-2 pl-0 pr-1 text-left text-slate-400">{i + 1}</td>
@@ -118,6 +128,9 @@ function HoldingsTable({
                 <td className={`py-2 px-1.5 text-right font-medium ${totalColor}`}>
                   {fmtSigned(totalGain)}
                   <span className="block text-xs font-normal">{(totalGainPct > 0 ? '+' : '') + fmtPctDec(totalGainPct)}</span>
+                  <span className="block text-xs font-normal text-slate-400">
+                    {underOneYear ? '<1 th' : annual === null ? '-' : (annual > 0 ? '+' : '') + fmtPctDec(annual) + '/th'}
+                  </span>
                 </td>
               </tr>
             )
@@ -137,6 +150,7 @@ export default function Portfolio() {
     cashBalance,
     cashBalanceBySecurity,
     dividends,
+    transactions,
     loading,
     error,
     refresh,
@@ -228,6 +242,8 @@ export default function Portfolio() {
           prices={prices}
           fairValues={fairValues}
           dividendByTicker={dividendByTicker}
+          transactions={tab === 'gabungan' ? transactions : transactions.filter((t) => t.security_id === tab)}
+          dividends={tab === 'gabungan' ? dividends : dividends.filter((d) => d.security_id === tab)}
         />
       )}
     </div>
