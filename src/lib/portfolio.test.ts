@@ -70,6 +70,14 @@ describe('aggregateHoldingsByTicker', () => {
   })
 })
 
+describe('buy fee', () => {
+  it('is left out of the average price, like the broker statement', () => {
+    const [holding] = computeHoldingsBySecurity([tx({ tipe: 'buy', harga: 9000, lot: 10, fee: 15000 })])
+    expect(holding.avgBuyPrice).toBe(9000)
+    expect(holding.realizedGain).toBe(-15000)
+  })
+})
+
 describe('unrealizedGain', () => {
   it('scales by lot size (1 lot = 100 shares)', () => {
     const [holding] = computeHoldingsBySecurity([tx({ harga: 9000, lot: 10 })])

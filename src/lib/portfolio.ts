@@ -44,7 +44,10 @@ export function computeHoldingsBySecurity(transactions: Transaction[]): Holding[
     if (tx.tipe === 'buy') {
       if (pos.lot === 0) pos.firstBuyDate = tx.tanggal
       const costBefore = pos.avgBuyPrice * pos.lot * LOT_SIZE
-      const costThisBuy = tx.harga * tx.lot * LOT_SIZE + tx.fee
+      // Like the brokers' "avg price": the trade price only. Buy fees still leave
+      // cash (computeCashBalance) and count against realized gain.
+      const costThisBuy = tx.harga * tx.lot * LOT_SIZE
+      pos.realizedGain -= tx.fee
       const newLot = pos.lot + tx.lot
       pos.avgBuyPrice = newLot > 0 ? (costBefore + costThisBuy) / (newLot * LOT_SIZE) : 0
       pos.lot = newLot
