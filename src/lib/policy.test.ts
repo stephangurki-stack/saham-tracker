@@ -193,3 +193,23 @@ describe('evaluateBuy', () => {
     expect(evaluateBuy(buy({ isBank: true, price: 640 })).decision).toBe('BELI TAHAP 1')
   })
 })
+
+describe('evaluateBuy explanations', () => {
+  const base: BuyInput = {
+    jenis: 'V', isBank: false, isMsci: false, hasThesis: true, ringkasan: 'x', price: 1000, fairValue: 2000,
+    fairValue3y: null, dividendYieldPct: null, saringanLolos: true, fscore: 8, roeOk: null, checklistLengkap: false, lamp: 'hijau',
+  }
+
+  it('names what is missing', () => {
+    const r = evaluateBuy({ ...base, saringanLolos: null, fscore: null })
+    expect(r.decision).toBe('DATA KURANG')
+    expect(r.detail).toContain('saringan wajib, F-score')
+    expect(r.detail).not.toContain('thesis')
+  })
+
+  it('does not call a cheap stock "not in the buy zone" when only the 3-year value is blank', () => {
+    const r = evaluateBuy(base)
+    expect(r.decision).toBe('DAFTAR BELANJA')
+    expect(r.detail).toContain('isi nilai wajar 3 tahun')
+  })
+})

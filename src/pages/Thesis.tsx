@@ -39,6 +39,25 @@ function badgeClass(decision: string): string {
   return 'bg-slate-100 text-slate-600 border border-slate-300'
 }
 
+const sellLegend: [string, string][] = [
+  ['JUAL SEMUA SEGERA', 'Ada tanda bahaya serius.'],
+  ['JUAL', 'Thesis patah atau harga sudah di zona jual.'],
+  ['JUAL SEBAGIAN', 'Harga mulai mahal atau imbal hasil <10%/tahun.'],
+  ['KURANGI', 'Porsi >20% dan diskon <20%.'],
+  ['EVALUASI', 'Lewat batas waktu pegang (S 2 tahun, V 3 tahun).'],
+  ['TUKAR', 'Ada pengganti yang jelas lebih baik.'],
+  ['TAMBAH', 'Masih di zona beli dan porsinya belum penuh.'],
+  ['TAHAN', 'Tidak ada alasan jual.'],
+]
+const buyLegend: [string, string][] = [
+  ['BELI TAHAP 1', 'Lolos semua syarat, beli sepertiga porsi.'],
+  ['LENGKAPI CHECKLIST', 'Harga lolos, checklist 10 butir belum lengkap.'],
+  ['DAFTAR BELANJA', 'Kualitas lolos, tunggu harga atau imbal hasil memenuhi.'],
+  ['LEWATI', 'Gagal saringan wajib atau skor kualitas.'],
+  ['TIDAK MEMBELI', 'Lampu merah untuk saham situasi khusus.'],
+  ['DATA KURANG', 'Ada isian yang belum lengkap, belum bisa dinilai.'],
+]
+
 function triToStr(v: boolean | null): string {
   return v === null ? '' : v ? 'ya' : 'tidak'
 }
@@ -478,6 +497,18 @@ export default function Thesis() {
         <p className="text-xs text-amber-700">{actionCount} saham punya sinyal selain TAHAN.</p>
       )}
 
+      <details className="bg-white border border-slate-200 rounded-lg px-4 py-2">
+        <summary className="text-sm text-slate-700 cursor-pointer">Arti label</summary>
+        <ul className="mt-2 space-y-1.5">
+          {(tab === 'portofolio' ? sellLegend : buyLegend).map(([label, meaning]) => (
+            <li key={label} className="flex items-start gap-2 text-xs text-slate-600">
+              <span className={`shrink-0 font-semibold rounded px-2 py-0.5 ${badgeClass(label)}`}>{label}</span>
+              <span className="pt-0.5">{meaning}</span>
+            </li>
+          ))}
+        </ul>
+      </details>
+
       {rows.length === 0 && <p className="text-sm text-slate-600">Tidak ada saham di daftar ini.</p>}
 
       <div className="space-y-2">
@@ -485,6 +516,7 @@ export default function Thesis() {
           const open = openTicker === r.ticker
           const decision = r.sell?.decision ?? r.buy?.decision ?? (r.thesis ? 'DATA KURANG' : 'ISI THESIS')
           const result = r.sell ?? r.buy
+          const explanation = result?.detail ?? (r.thesis ? 'Harga belum tersedia, belum bisa dinilai.' : 'Thesis belum diisi, buka kartu lalu pilih Isi thesis.')
           return (
             <div key={r.ticker} className="bg-white border border-slate-200 rounded-lg p-4">
               <button
@@ -509,11 +541,11 @@ export default function Thesis() {
                   {result?.expectedReturn != null && ` · Imbal hasil ${pct(result.expectedReturn)}/th`}
                   {r.held && ` · Bobot ${pct(r.weight)}`}
                 </p>
+                <p className="text-sm text-slate-700 mt-1">{explanation}</p>
               </button>
 
               {open && (
                 <div className="mt-3 space-y-3">
-                  {result && <p className="text-sm text-slate-700">{result.detail}</p>}
                   {r.sell?.alerts.map((a) => (
                     <p key={a} className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded px-2 py-1">
                       {a}

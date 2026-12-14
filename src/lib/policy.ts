@@ -364,19 +364,28 @@ export function evaluateBuy(i: BuyInput): BuyResult {
 
   const base = { ratio, expectedReturn: ret, maxPrice, maxWeight, tranchePct: maxWeight / 3, path }
 
-  if (!i.hasThesis || i.saringanLolos === null || !i.fairValue || (i.jenis === 'V' && i.fscore === null) || (i.jenis === 'Q' && i.roeOk === null)) {
-    return { ...base, decision: 'DATA KURANG', detail: 'Lengkapi thesis, saringan, skor kualitas, dan nilai wajar dulu.' }
+  const missing = [
+    !i.hasThesis && 'thesis',
+    i.saringanLolos === null && 'saringan wajib',
+    i.jenis === 'V' && i.fscore === null && 'F-score',
+    i.jenis === 'Q' && i.roeOk === null && 'cek ROE ≥15%',
+    !i.fairValue && 'nilai wajar (di Watchlist)',
+  ].filter(Boolean)
+  if (missing.length > 0) {
+    return { ...base, decision: 'DATA KURANG', detail: `Belum bisa dinilai, yang belum diisi: ${missing.join(', ')}.` }
   }
   if (limit === null) return { ...base, decision: 'TIDAK MEMBELI', detail: 'Lampu merah: saham situasi khusus tidak dibeli.' }
   if (!i.saringanLolos || qualityFail) {
     return { ...base, decision: 'LEWATI', detail: !i.saringanLolos ? 'Gagal saringan wajib: lewati, atau masuk sebagai S (maks 3%).' : qualityDetail }
   }
   if (!priceOk || !retOk) {
-    return {
-      ...base,
-      decision: 'DAFTAR BELANJA',
-      detail: `Belum di zona beli. Pasang limit order di harga maks ${maxPrice ? Math.round(maxPrice) : '-'}.${ret !== null && !retOk ? ' Imbal hasil <15%/tahun.' : ''}`,
-    }
+    const max = maxPrice ? Math.round(maxPrice).toLocaleString('id-ID') : '-'
+    const why = !priceOk
+      ? `Lolos saringan, tetapi harga masih di atas batas beli. Tunggu di harga ≤ ${max}.`
+      : ret === null
+        ? `Harga sudah ≤ batas beli ${max}, tetapi imbal hasil belum bisa dihitung: isi nilai wajar 3 tahun.`
+        : `Harga sudah ≤ batas beli ${max}, tetapi imbal hasil ${pct(ret)}/tahun masih di bawah 15%.`
+    return { ...base, decision: 'DAFTAR BELANJA', detail: why }
   }
   if (!i.checklistLengkap) return { ...base, decision: 'LENGKAPI CHECKLIST', detail: 'Harga dan imbal hasil lolos. Lengkapi checklist 10 butir sebelum membeli.' }
   return {
